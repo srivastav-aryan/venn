@@ -2,6 +2,7 @@ package cas
 
 import (
 	"bytes"
+	"errors"
 	"io"
 	"os"
 	"path/filepath"
@@ -46,5 +47,28 @@ func TestCAS_PutAndGet(t *testing.T) {
 
 	if !bytes.Equal(data, gotData) {
 		t.Fatalf("content mismatch: got %q, want %q", gotData, data)
+	}
+}
+
+func TestCAS_Get(t *testing.T) {
+	fakeBaseDir := t.TempDir()
+
+	store, er := New(fakeBaseDir)
+
+	if er != nil {
+		t.Fatalf("failed to create store: %v", er)
+	}
+
+	hash := "a94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9"
+
+	f, err := store.Get(hash)
+
+	if err == nil {
+		f.Close()
+		t.Fatalf("expected error for non-existent digest, got nil")
+	}
+
+	if !errors.Is(err, ErrNotExist) {
+		t.Fatalf("expected ErrNotExist, got: %v", err)
 	}
 }
